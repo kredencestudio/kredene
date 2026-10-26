@@ -1,18 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Mail, Phone, Quote } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSiteContent } from "@/lib/content-store";
 import { Reveal, SectionHeader, DoodleSquiggle } from "./bits";
 
-const STEPS = [
-  { n: "01", t: "Discover", d: "Interviews, audits and a lot of listening before anything gets designed." },
-  { n: "02", t: "Define", d: "We name the problem, the audience and the one thing worth saying." },
-  { n: "03", t: "Strategise", d: "Positioning, messaging and a channel plan that fits the budget." },
-  { n: "04", t: "Create", d: "Identity, content and interfaces built as one connected system." },
-  { n: "05", t: "Activate", d: "Launch across web, social and paid with everything on-brand." },
-  { n: "06", t: "Optimise", d: "Read the numbers, cut what's dead, double down on what works." },
-];
-
 export function Process() {
+  const { content } = useSiteContent();
+  const { header, steps } = content.process;
   const [open, setOpen] = useState<number | null>(0);
   const ref = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(0);
@@ -28,29 +22,29 @@ export function Process() {
         const t = setInterval(() => {
           i += 1;
           setCount(i);
-          if (i >= STEPS.length) clearInterval(t);
+          if (i >= steps.length) clearInterval(t);
         }, 160);
       },
       { threshold: 0.25 },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [steps.length]);
 
   return (
     <section className="bg-paper-dim border-charcoal/15 border-y px-6 py-28">
       <div className="mx-auto max-w-7xl" ref={ref}>
         <SectionHeader
-          index="09"
-          label="Process"
-          title="How it actually goes"
-          ghost="HOW"
-          note="Six steps, hover to open one up."
+          index={header.index}
+          label={header.label}
+          title={header.title}
+          ghost={header.ghost}
+          note={header.note}
         />
         <div className="relative grid gap-4 lg:grid-cols-6">
           <div className="bg-teal/40 absolute top-10 right-0 left-0 hidden h-0.5 lg:block" />
-          {STEPS.map((s, i) => (
-            <Reveal key={s.n} delay={i * 80} rotate={i % 2 ? 1.5 : -1.5}>
+          {steps.map((s, i) => (
+            <Reveal key={s.n || `step-${i}`} delay={i * 80} rotate={i % 2 ? 1.5 : -1.5}>
               <div
                 onMouseEnter={() => setOpen(i)}
                 onFocus={() => setOpen(i)}
@@ -88,41 +82,26 @@ export function Process() {
   );
 }
 
-const QUOTES = [
-  {
-    q: "They rebuilt our brand and our content engine in the same quarter. Everything finally looks and sounds like one company.",
-    n: "Client Name",
-    r: "Founder, Retail Brand",
-  },
-  {
-    q: "The edits landed a week early and outperformed everything we'd run before. Rare combination.",
-    n: "Client Name",
-    r: "Head of Marketing, Automotive",
-  },
-  {
-    q: "Kredence treats a small budget like it matters. We got studio-level work without the studio circus.",
-    n: "Client Name",
-    r: "Director, Hospitality Group",
-  },
-];
-
 export function Testimonials() {
+  const { content } = useSiteContent();
+  const { header, quotes } = content.testimonials;
   const [top, setTop] = useState(0);
+
   return (
     <section className="paper-grain px-6 py-28">
       <div className="mx-auto max-w-6xl">
         <SectionHeader
-          index="10"
-          label="Testimonials"
-          title="Word of mouth"
-          ghost="WORD"
-          note="Click a card to shuffle the stack."
+          index={header.index}
+          label={header.label}
+          title={header.title}
+          ghost={header.ghost}
+          note={header.note}
         />
         <div className="grid gap-8 lg:grid-cols-3">
-          {QUOTES.map((c, i) => {
+          {quotes.map((c, i) => {
             const isTop = i === top;
             return (
-              <Reveal key={c.r} delay={i * 90} rotate={i % 2 ? 2 : -2}>
+              <Reveal key={c.id || `${c.n}-${i}`} delay={i * 90} rotate={i % 2 ? 2 : -2}>
                 <button
                   type="button"
                   onClick={() => setTop(i)}
@@ -150,42 +129,51 @@ export function Testimonials() {
 }
 
 export function FinalCTA() {
+  const { content } = useSiteContent();
+  const finalCta = content.finalCta;
+  const contact = content.contact;
+
   return (
     <section id="contact" className="bg-teal relative overflow-hidden px-6 py-32">
       <DoodleSquiggle className="text-charcoal/30 absolute top-10 left-1/4 w-48" />
       <div className="relative mx-auto max-w-5xl text-center">
         <Reveal rotate={0}>
           <h2
-            data-ghost="WHAT ARE YOU BUILDING?"
+            data-ghost={finalCta.headline}
             className="ghost-text font-display text-charcoal text-6xl leading-[0.88] md:text-8xl lg:text-9xl"
           >
-            WHAT ARE YOU BUILDING?
+            {finalCta.headline}
           </h2>
         </Reveal>
         <Reveal delay={100} className="mx-auto mt-8 max-w-xl">
           <p className="text-charcoal/80 leading-relaxed">
-            Bring us a launch, a rebrand, a backlog of unedited footage — or just a rough idea and a
-            deadline.
+            {finalCta.description}
           </p>
         </Reveal>
         <Reveal delay={160} rotate={0} className="mt-10">
           <a
-            href="mailto:kredence.co@gmail.com"
+            href={finalCta.buttonLink || `mailto:${contact.email}`}
             className="bg-paper text-charcoal font-mono group inline-flex items-center gap-3 border-2 border-charcoal px-8 py-4 text-xs tracking-[0.2em] uppercase shadow-sticker transition-transform duration-300 hover:-translate-y-1"
           >
-            Start a conversation
+            {finalCta.buttonText || "Start a conversation"}
             <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:rotate-45" />
           </a>
         </Reveal>
         <div className="mt-12 flex flex-wrap items-center justify-center gap-5">
           <Reveal delay={220} rotate={-3}>
-            <a href="mailto:kredence.co@gmail.com" className="sticker font-mono inline-flex items-center gap-2 px-4 py-3 text-[11px] tracking-[0.18em] uppercase">
-              <Mail className="text-teal size-4" /> kredence.co@gmail.com
+            <a
+              href={`mailto:${contact.email}`}
+              className="sticker font-mono inline-flex items-center gap-2 px-4 py-3 text-[11px] tracking-[0.18em] uppercase"
+            >
+              <Mail className="text-teal size-4" /> {contact.email}
             </a>
           </Reveal>
           <Reveal delay={280} rotate={3}>
-            <a href="tel:+918879513666" className="sticker font-mono inline-flex items-center gap-2 px-4 py-3 text-[11px] tracking-[0.18em] uppercase">
-              <Phone className="text-teal size-4" /> +91 8879513666
+            <a
+              href={`tel:${contact.phone}`}
+              className="sticker font-mono inline-flex items-center gap-2 px-4 py-3 text-[11px] tracking-[0.18em] uppercase"
+            >
+              <Phone className="text-teal size-4" /> {contact.phone}
             </a>
           </Reveal>
         </div>
@@ -194,14 +182,11 @@ export function FinalCTA() {
   );
 }
 
-const COLUMNS = [
-  { h: "Work", l: ["Websites", "Graphics", "Videos", "Logos"] },
-  { h: "Services", l: ["Branding", "Content", "Social", "Digital"] },
-  { h: "About", l: ["Studio", "Process", "Industries", "Clients"] },
-  { h: "Contact", l: ["Email", "Phone", "Instagram", "LinkedIn"] },
-];
-
 export function Footer() {
+  const { content } = useSiteContent();
+  const footer = content.footer;
+  const contact = content.contact;
+
   return (
     <footer className="bg-paper border-charcoal/15 border-t px-6 py-16">
       <div className="mx-auto max-w-7xl">
@@ -209,16 +194,17 @@ export function Footer() {
           <div className="lg:col-span-4">
             <div className="flex items-center gap-2">
               <span className="bg-teal text-charcoal font-display grid size-9 place-items-center text-xl">
-                K
+                {content.nav.brandLetter || "K"}
               </span>
-              <span className="font-display text-charcoal text-2xl">KREDENCE</span>
+              <span className="font-display text-charcoal text-2xl">
+                {footer.brandName || "KREDENCE"}
+              </span>
             </div>
             <p className="text-muted-foreground mt-4 max-w-xs text-sm leading-relaxed">
-              A multidisciplinary creative studio — branding, digital, content, video and marketing
-              under one roof.
+              {footer.summary}
             </p>
           </div>
-          {COLUMNS.map((c) => (
+          {footer.columns.map((c) => (
             <div key={c.h} className="lg:col-span-2">
               <p className="font-mono text-charcoal/55 text-[10px] tracking-[0.24em] uppercase">
                 {c.h}
@@ -237,10 +223,12 @@ export function Footer() {
         </div>
         <div className="border-charcoal/15 mt-12 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
           <p className="font-mono text-charcoal/55 text-[10px] tracking-[0.2em] uppercase">
-            © {new Date().getFullYear()} Kredence Studio · All rights reserved
+            {footer.copyright}
           </p>
           <div className="flex items-center gap-4 font-mono text-[10px] tracking-[0.2em] uppercase">
-            <span className="text-charcoal/70">kredence.co@gmail.com · +91 8879513666</span>
+            <span className="text-charcoal/70">
+              {contact.email} · {contact.phone}
+            </span>
             <span className="text-charcoal/30">|</span>
             <a
               href="/admin"

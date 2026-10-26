@@ -1,23 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Play } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSiteContent } from "@/lib/content-store";
-import { Reveal, SectionHeader, PlaceholderBlock, DoodleStar, DoodleArrow } from "./bits";
+import { Reveal, SectionHeader, PlaceholderBlock, DoodleArrow } from "./bits";
 
 export function Websites() {
   const { content } = useSiteContent();
   const sites = content.sites;
+  const header = content.websitesHeader;
 
   return (
     <section id="work" className="bg-charcoal px-6 py-28">
       <div className="mx-auto max-w-7xl">
         <SectionHeader
-          index="03"
-          label="Websites we've built"
-          title="Sites with a pulse"
-          ghost="SITES"
+          index={header.index}
+          label={header.label}
+          title={header.title}
+          ghost={header.ghost}
           invert
-          note="Hover a frame to wake the site up."
+          note={header.note}
         />
         <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
           {sites.map((s, i) => (
@@ -62,16 +63,17 @@ export function Websites() {
 export function Graphics() {
   const { content } = useSiteContent();
   const graphics = content.graphics;
+  const header = content.graphicsHeader;
 
   return (
     <section id="graphics" className="paper-grain border-charcoal/15 overflow-hidden border-y px-6 py-28">
       <div className="mx-auto max-w-7xl">
         <SectionHeader
-          index="04"
-          label="Static graphics"
-          title="Made to hold a gaze"
-          ghost="GRAPHICS"
-          note="Campaigns, posters, social systems and printed pieces — pinned to one working wall."
+          index={header.index}
+          label={header.label}
+          title={header.title}
+          ghost={header.ghost}
+          note={header.note}
         />
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {graphics.map((graphic, i) => (
@@ -137,16 +139,17 @@ export function Graphics() {
 export function Videos() {
   const { content } = useSiteContent();
   const reels = content.reels;
+  const header = content.videosHeader;
 
   return (
     <section id="videos" className="paper-grain px-6 py-28">
       <div className="mx-auto max-w-7xl">
         <SectionHeader
-          index="05"
-          label="Videos edited"
-          title="Cuts that hold"
-          ghost="CUTS"
-          note="Scroll sideways to browse and play all reels."
+          index={header.index}
+          label={header.label}
+          title={header.title}
+          ghost={header.ghost}
+          note={header.note}
         />
       </div>
       <div className="scrollbar-none -mx-6 flex snap-x gap-6 overflow-x-auto px-6 pb-6 pt-2">
@@ -195,28 +198,23 @@ export function Videos() {
   );
 }
 
-const LOGOS = [
-  { name: "Cinephile In Frame", image: "/images/logos/cinephile.png" },
-  { name: "N1 True Media", image: "/images/logos/n1truemedia.png" },
-  { name: "Neeleshwer Developers", image: "/images/logos/neeleshwer.png" },
-  { name: "Modinea", image: "/images/logos/modinea.png" },
-  { name: "Rituraj Gupta", image: "/images/logos/riturajgupta.png" },
-];
-
 export function Logos() {
+  const { content } = useSiteContent();
+  const { header, items } = content.logos;
+
   return (
     <section className="bg-paper border-charcoal/15 border-y px-6 py-28">
       <div className="mx-auto max-w-7xl">
         <SectionHeader
-          index="06"
-          label="Logos & marks"
-          title="Marks on paper"
-          ghost="MARKS"
-          note="Each one pinned up, slightly crooked. Hover to bring it into focus."
+          index={header.index}
+          label={header.label}
+          title={header.title}
+          ghost={header.ghost}
+          note={header.note}
         />
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
-          {LOGOS.map((l, i) => (
-            <Reveal key={l.name} delay={i * 45} rotate={i % 2 ? 1.5 : -1.5}>
+          {items.map((l, i) => (
+            <Reveal key={l.id || l.name} delay={i * 45} rotate={i % 2 ? 1.5 : -1.5}>
               <div
                 className="group tape bg-card border-charcoal/20 grid aspect-square place-items-center border p-4 shadow-paper transition-all duration-400 hover:-translate-y-2 hover:rotate-0 hover:shadow-lift"
               >
@@ -227,10 +225,14 @@ export function Logos() {
                         src={l.image}
                         alt={l.name}
                         className="max-h-24 max-w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
+                        onError={(e) => {
+                          // Hide broken image and fallback
+                          (e.target as HTMLElement).style.display = "none";
+                        }}
                       />
                     ) : (
                       <div className="border-charcoal/30 group-hover:border-teal group-hover:bg-teal/15 mx-auto grid size-16 place-items-center border-2 transition-all duration-400">
-                        <span className="font-display text-charcoal text-2xl">{l.name[0]}</span>
+                        <span className="font-display text-charcoal text-2xl">{l.name[0] || "K"}</span>
                       </div>
                     )}
                   </div>
@@ -247,25 +249,6 @@ export function Logos() {
   );
 }
 
-const BRANDS = [
-  "Porsche",
-  "The Bicester Collection",
-  "Radhika Ramuka Jewellery",
-  "Get FiBAR",
-  "Modinea",
-  "Second Brick",
-  "Shubh Sagar Virar",
-  "N1 True Media",
-  "Rituraj Gupta",
-  "Crylic Claws",
-  "Arabic Scent House",
-  "Cinephile In Frame",
-  "Neeleshwer Developers",
-  "Poonam Sharma",
-  "The Blossom Story",
-  "Pro-Dev",
-  "World of Badge",
-];
 const OFFSETS = [
   "-4deg", "3deg", "-2deg", "4deg", "-3deg", "2deg",
   "-4deg", "3deg", "-2deg", "4deg", "-3deg", "2deg",
@@ -273,23 +256,29 @@ const OFFSETS = [
 ];
 
 export function Brands() {
+  const { content } = useSiteContent();
+  const { header, items } = content.brands;
+
   return (
     <section className="relative px-6 py-28">
       <DoodleArrow className="text-charcoal/40 absolute left-10 top-24 hidden size-24 lg:block" />
       <div className="mx-auto max-w-6xl">
         <SectionHeader
-          index="07"
-          label="Brands we've worked with"
-          title="Good company"
-          ghost="GOOD"
-          note="Grey until you look at them properly."
+          index={header.index}
+          label={header.label}
+          title={header.title}
+          ghost={header.ghost}
+          note={header.note}
         />
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-          {BRANDS.map((b, i) => (
-            <Reveal key={b} delay={i * 55} rotate={0}>
+          {items.map((b, i) => (
+            <Reveal key={`${b}-${i}`} delay={i * 55} rotate={0}>
               <div
                 className="group border-teal/70 bg-card grid h-32 place-items-center border-2 grayscale transition-all duration-400 hover:grayscale-0 hover:scale-105 hover:shadow-lift"
-                style={{ rotate: OFFSETS[i], marginTop: i % 3 === 1 ? "1.5rem" : undefined }}
+                style={{
+                  rotate: OFFSETS[i % OFFSETS.length],
+                  marginTop: i % 3 === 1 ? "1.5rem" : undefined,
+                }}
               >
                 <span className="font-display text-charcoal/50 group-hover:text-teal text-3xl transition-colors duration-300">
                   {b}
@@ -306,6 +295,7 @@ export function Brands() {
 export function Industries() {
   const { content } = useSiteContent();
   const industries = content.industries;
+  const header = content.industriesHeader;
   const wrapRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
@@ -331,18 +321,18 @@ export function Industries() {
     <section className="bg-charcoal overflow-hidden px-6 py-28">
       <div className="mx-auto max-w-7xl">
         <SectionHeader
-          index="08"
-          label="Industries"
-          title="Where we've worked"
-          ghost="WHERE"
+          index={header.index}
+          label={header.label}
+          title={header.title}
+          ghost={header.ghost}
           invert
-          note="Move your cursor — the cloud leans with you."
+          note={header.note}
         />
         <div ref={wrapRef} className="flex flex-col items-center gap-4 py-6">
           {/* Top Row */}
           <div className="flex flex-wrap justify-center gap-4">
             {topRow.map((tag, i) => (
-              <Reveal key={tag} delay={i * 40} rotate={0}>
+              <Reveal key={`${tag}-${i}`} delay={i * 40} rotate={0}>
                 <span
                   className={cn(
                     "wiggle-hover font-mono inline-block cursor-default px-5 py-3 text-[11px] tracking-[0.2em] uppercase transition-all duration-300 hover:scale-110",
@@ -360,12 +350,12 @@ export function Industries() {
             ))}
           </div>
 
-          {/* Bottom Row (has more than top row) */}
+          {/* Bottom Row */}
           <div className="flex flex-wrap justify-center gap-4">
             {bottomRow.map((tag, idx) => {
               const i = idx + topRowCount;
               return (
-                <Reveal key={tag} delay={i * 40} rotate={0}>
+                <Reveal key={`${tag}-${i}`} delay={i * 40} rotate={0}>
                   <span
                     className={cn(
                       "wiggle-hover font-mono inline-block cursor-default px-5 py-3 text-[11px] tracking-[0.2em] uppercase transition-all duration-300 hover:scale-110",
