@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Check,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   Globe,
   Image as ImageIcon,
+  Lock,
+  LogOut,
   Plus,
   RefreshCw,
   Sparkles,
@@ -26,6 +30,11 @@ import {
   FileText,
 } from "lucide-react";
 import {
+  getAdminAuthStatus,
+  loginAdmin,
+  logoutAdmin,
+} from "@/lib/admin-auth";
+import {
   useSiteContent,
   parseInstagramUrl,
   type WebsiteItem,
@@ -43,7 +52,8 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
-  component: AdminPage,
+  loader: () => getAdminAuthStatus(),
+  component: AdminRouteGate,
   head: () => ({
     meta: [{ title: "Kredence Studio — Complete Admin Content Manager" }],
   }),
@@ -320,7 +330,159 @@ function PhotoInput({
   );
 }
 
-function AdminPage() {
+function AdminLockScreen({
+  configured,
+  onUnlocked,
+}: {
+  configured: boolean;
+  onUnlocked: () => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await loginAdmin({ data: { password } });
+      if (res.ok) {
+        setPassword("");
+        onUnlocked();
+      } else {
+        setError(res.error ?? "Incorrect password.");
+      }
+    } catch {
+      setError("Could not verify password. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="bg-charcoal text-paper flex min-h-screen flex-col items-center justify-center px-6 py-16 selection:bg-teal selection:text-charcoal">
+      <div className="w-full max-w-md border border-teal/40 bg-[#242424] p-8 text-paper shadow-2xl">
+        <div className="mb-6 flex items-center justify-between border-b border-paper/15 pb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-8 place-items-center bg-teal text-charcoal">
+              <Lock className="size-4" />
+            </span>
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.2em] text-teal uppercase">
+                Restricted Area
+              </p>
+              <h1 className="font-display text-2xl tracking-tight text-paper uppercase">
+                Admin Access
+              </h1>
+            </div>
+          </div>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1 font-mono text-[11px] text-paper/75 transition-colors hover:text-teal"
+          >
+            <ArrowLeft className="size-3.5" /> Site
+          </Link>
+        </div>
+
+        <p className="mb-6 font-mono text-xs leading-relaxed text-paper/80">
+          Enter the studio password to unlock the Kredence content manager.
+        </p>
+
+        {!configured && (
+          <div className="mb-5 border border-amber-400/40 bg-amber-400/10 p-3 font-mono text-[11px] leading-relaxed text-amber-200">
+            Admin password is not configured on this server yet. Set{" "}
+            <code className="text-teal">ADMIN_PASSWORD</code> in your environment
+            variables to enable login.
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label
+              htmlFor="admin-password"
+              className="block font-mono text-[10px] uppercase tracking-widest text-paper/70"
+            >
+              Password
+            </label>
+            <div className="relative mt-1.5">
+              <input
+                id="admin-password"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoFocus
+                autoComplete="current-password"
+                placeholder="Enter admin password"
+                disabled={!configured || submitting}
+                className="w-full border border-paper/25 bg-charcoal py-2.5 pr-10 pl-3 font-mono text-sm text-paper placeholder:text-paper/40 focus:border-teal focus:outline-none disabled:opacity-50"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-paper/65 hover:text-teal"
+              >
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p className="border border-red-400/50 bg-red-500/15 px-3 py-2 font-mono text-xs text-red-200">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={!configured || !password || submitting}
+            className="inline-flex w-full items-center justify-center gap-2 bg-teal px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em] text-charcoal transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Lock className="size-3.5" />
+            <span>{submitting ? "Verifying..." : "Unlock Admin"}</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function AdminRouteGate() {
+  const initialAuth = Route.useLoaderData();
+  const router = useRouter();
+  const [authenticated, setAuthenticated] = useState(initialAuth.authenticated);
+
+  useEffect(() => {
+    setAuthenticated(initialAuth.authenticated);
+  }, [initialAuth.authenticated]);
+
+  const handleUnlocked = async () => {
+    setAuthenticated(true);
+    await router.invalidate();
+  };
+
+  const handleLogout = async () => {
+    await logoutAdmin();
+    setAuthenticated(false);
+    await router.invalidate();
+  };
+
+  if (!authenticated) {
+    return (
+      <AdminLockScreen
+        configured={initialAuth.configured}
+        onUnlocked={handleUnlocked}
+      />
+    );
+  }
+
+  return <AdminPage onLogout={handleLogout} />;
+}
+
+function AdminPage({ onLogout }: { onLogout: () => Promise<void> | void }) {
   const { content, updateContent, resetToDefaults } = useSiteContent();
   const [activeTab, setActiveTab] = useState<AdminTab>("nav-hero");
   const [notification, setNotification] = useState<string | null>(null);
@@ -948,6 +1110,15 @@ function AdminPage() {
               <span>Preview Live Site</span>
               <ExternalLink className="size-3.5" />
             </Link>
+            <button
+              type="button"
+              onClick={() => void onLogout()}
+              className="inline-flex items-center gap-1.5 border border-paper/20 bg-charcoal px-3 py-1.5 font-mono text-xs text-paper/80 transition-colors hover:border-red-400/60 hover:text-red-300"
+              title="Lock Admin Panel"
+            >
+              <LogOut className="size-3.5" />
+              <span>Lock</span>
+            </button>
           </div>
         </div>
 
