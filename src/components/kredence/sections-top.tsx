@@ -130,7 +130,11 @@ export function Hero() {
             style={{ ["--r" as string]: "-8deg", transform: `translate3d(${p.x}px, ${p.y}px, 0)` }}
           >
             <div className="tape bg-card border-charcoal/20 border p-2 shadow-paper">
-              <PlaceholderBlock label="Photo" />
+              <PlaceholderBlock
+                label="Photo"
+                image={hero.photoImage}
+                alt={hero.photoTag || "Studio photo"}
+              />
               <p className="font-mono text-charcoal/60 mt-2 text-[10px] tracking-widest uppercase">
                 {hero.photoTag || "shoot_01.jpg"}
               </p>
@@ -141,7 +145,11 @@ export function Hero() {
             style={{ ["--r" as string]: "7deg", transform: `translate3d(${-p.x}px, ${-p.y}px, 0)` }}
           >
             <div className="bg-card border-charcoal/20 border p-2 shadow-paper">
-              <PlaceholderBlock label="Reel" />
+              <PlaceholderBlock
+                label="Reel"
+                image={hero.reelImage}
+                alt={hero.reelTag || "Reel preview"}
+              />
               <p className="font-mono text-charcoal/60 mt-2 text-[10px] tracking-widest uppercase">
                 {hero.reelTag || "edit_v3.mp4"}
               </p>
@@ -175,7 +183,12 @@ export function About() {
         <div className="grid gap-10 lg:grid-cols-12">
           <Reveal className="lg:col-span-5" rotate={-2}>
             <div className="tape bg-card border-charcoal/20 relative border p-3 shadow-paper transition-transform duration-500 hover:rotate-1">
-              <PlaceholderBlock label={about.photoLabel || "Studio Photo"} tall />
+              <PlaceholderBlock
+                label={about.photoLabel || "Studio Photo"}
+                image={about.photoImage}
+                alt={about.photoLabel || about.photoTag || "Studio Photo"}
+                className="h-56 sm:h-72"
+              />
               <p className="font-mono text-charcoal/60 mt-3 text-[10px] tracking-[0.2em] uppercase">
                 {about.photoTag || "the_desk.jpg"}
               </p>

@@ -169,16 +169,44 @@ export function DoodleSpiral({ className }: { className?: string }) {
   );
 }
 
-/* Placeholder swatch used inside mockups */
+/* Placeholder swatch used inside mockups (renders photo when image is set) */
 export function PlaceholderBlock({
   label,
   className,
   tall,
+  image,
+  alt,
+  imageClassName,
 }: {
   label: string;
-  className?: string;
-  tall?: boolean;
+  className?: string | undefined;
+  tall?: boolean | undefined;
+  image?: string | undefined;
+  alt?: string | undefined;
+  imageClassName?: string | undefined;
 }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(image) && failedSrc !== image;
+
+  if (showImage && image) {
+    return (
+      <div
+        className={cn(
+          "bg-paper-dim border-charcoal/20 overflow-hidden border",
+          tall ? "h-56" : "h-36",
+          className,
+        )}
+      >
+        <img
+          src={image}
+          alt={alt ?? label}
+          onError={() => setFailedSrc(image)}
+          className={cn("h-full w-full object-cover", imageClassName)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

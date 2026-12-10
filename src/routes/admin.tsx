@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -150,6 +150,176 @@ function HeaderEditor({
   );
 }
 
+async function readImageFileAsDataUrl(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Please select an image file.");
+  }
+
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("Failed to read image file."));
+    };
+    reader.onerror = () => reject(new Error("Failed to read image file."));
+    reader.readAsDataURL(file);
+  });
+
+  if (file.type === "image/svg+xml" || file.size <= 200 * 1024) {
+    return rawDataUrl;
+  }
+
+  return await new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1200;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(rawDataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      const hasAlpha = file.type === "image/png" || file.type === "image/webp" || file.type === "image/gif";
+      const out = hasAlpha
+        ? canvas.toDataURL("image/webp", 0.85)
+        : canvas.toDataURL("image/jpeg", 0.82);
+      resolve(out.length < rawDataUrl.length ? out : rawDataUrl);
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
+function PhotoInput({
+  label,
+  value,
+  onChange,
+  placeholder = "Paste image URL, /images/..., or upload a photo",
+  helperText,
+  previewFit = "cover",
+  previewBg = "dark",
+  onNotify,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  helperText?: string;
+  previewFit?: "cover" | "contain";
+  previewBg?: "dark" | "paper";
+  onNotify?: (msg: string) => void;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    try {
+      const dataUrl = await readImageFileAsDataUrl(file);
+      setFailedSrc(null);
+      onChange(dataUrl);
+      onNotify?.(`Updated ${label.toLowerCase()}`);
+    } catch (err) {
+      onNotify?.(err instanceof Error ? err.message : "Could not upload image");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const hasValidPreview = Boolean(value) && failedSrc !== value;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <label className="block font-mono text-[10px] uppercase tracking-widest text-paper/50">
+          {label}
+        </label>
+        <div className="flex items-center gap-1.5">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 border border-teal/50 bg-teal/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-teal transition-colors hover:bg-teal hover:text-charcoal">
+            <Upload className="size-3" />
+            <span>{uploading ? "Reading..." : value ? "Replace Photo" : "Upload Photo"}</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </label>
+          {value && (
+            <button
+              type="button"
+              onClick={() => {
+                setFailedSrc(null);
+                onChange("");
+                onNotify?.(`Cleared ${label.toLowerCase()}`);
+              }}
+              title="Remove Photo"
+              className="inline-flex items-center gap-1 border border-red-500/30 bg-red-500/10 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-red-400 transition-colors hover:bg-red-500 hover:text-charcoal"
+            >
+              <Trash2 className="size-3" />
+              <span>Clear</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <input
+        type="text"
+        value={value.startsWith("data:") ? "" : value}
+        onChange={(e) => {
+          setFailedSrc(null);
+          onChange(e.target.value);
+        }}
+        placeholder={value.startsWith("data:") ? "Uploaded image stored (paste URL to replace)" : placeholder}
+        className="w-full border border-paper/20 bg-charcoal px-3 py-2 font-mono text-xs text-teal focus:border-teal focus:outline-none"
+      />
+
+      {helperText && (
+        <p className="font-mono text-[10px] text-paper/45">{helperText}</p>
+      )}
+
+      <div
+        className={cn(
+          "flex h-28 items-center justify-center overflow-hidden rounded border border-paper/10 p-1.5",
+          previewBg === "paper" ? "bg-paper" : "bg-charcoal",
+        )}
+      >
+        {hasValidPreview ? (
+          <img
+            src={value}
+            alt={label}
+            onError={() => setFailedSrc(value)}
+            className={cn(
+              "h-full w-full",
+              previewFit === "contain" ? "object-contain mix-blend-multiply" : "object-cover",
+            )}
+          />
+        ) : value ? (
+          <span className="font-mono text-[10px] uppercase tracking-wider text-red-400">
+            Could not load image preview
+          </span>
+        ) : (
+          <div className="flex flex-col items-center gap-1 text-paper/35">
+            <ImageIcon className="size-5" />
+            <span className="font-mono text-[10px] uppercase tracking-widest">
+              No photo selected
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AdminPage() {
   const { content, updateContent, resetToDefaults } = useSiteContent();
   const [activeTab, setActiveTab] = useState<AdminTab>("nav-hero");
@@ -160,6 +330,14 @@ function AdminPage() {
     setTimeout(() => setNotification(null), 3000);
   };
 
+  useEffect(() => {
+    const onStorageError = () => {
+      showNotification("Storage limit reached — try a smaller image or image URL.");
+    };
+    window.addEventListener("kredence-storage-error", onStorageError);
+    return () => window.removeEventListener("kredence-storage-error", onStorageError);
+  }, []);
+
   // --- Handlers: Websites ---
   const handleAddWebsite = () => {
     const newItem: WebsiteItem = {
@@ -167,6 +345,7 @@ function AdminPage() {
       name: "New Project",
       url: "example.com",
       tag: "Branding",
+      image: "",
     };
     updateContent((prev) => ({ ...prev, sites: [...prev.sites, newItem] }));
     showNotification("Added new website card");
@@ -212,8 +391,9 @@ function AdminPage() {
       title: "New Graphic Campaign",
       type: "Social Carousel",
       format: "4:5",
-      link: "https://www.instagram.com",
+      link: "",
       embedUrl: "",
+      image: "",
     };
     updateContent((prev) => ({ ...prev, graphics: [...prev.graphics, newItem] }));
     showNotification("Added static graphic");
@@ -1136,37 +1316,63 @@ function AdminPage() {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-widest text-paper/50">
-                    Floating Photo Sticker Filename
-                  </label>
-                  <input
-                    type="text"
-                    value={content.hero.photoTag}
-                    onChange={(e) =>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div className="space-y-4 border border-paper/10 bg-charcoal/50 p-4">
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase tracking-widest text-paper/50">
+                      Floating Photo Sticker Filename
+                    </label>
+                    <input
+                      type="text"
+                      value={content.hero.photoTag}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          hero: { ...prev.hero, photoTag: e.target.value },
+                        }))
+                      }
+                      className="mt-1 w-full border border-paper/20 bg-charcoal px-3 py-2 font-mono text-xs text-paper focus:border-teal focus:outline-none"
+                    />
+                  </div>
+                  <PhotoInput
+                    label="Floating Photo Sticker Image"
+                    value={content.hero.photoImage}
+                    onChange={(val) =>
                       updateContent((prev) => ({
                         ...prev,
-                        hero: { ...prev.hero, photoTag: e.target.value },
+                        hero: { ...prev.hero, photoImage: val },
                       }))
                     }
-                    className="mt-1 w-full border border-paper/20 bg-charcoal px-3 py-2 font-mono text-xs text-paper focus:border-teal focus:outline-none"
+                    onNotify={showNotification}
                   />
                 </div>
-                <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-widest text-paper/50">
-                    Floating Reel Sticker Filename
-                  </label>
-                  <input
-                    type="text"
-                    value={content.hero.reelTag}
-                    onChange={(e) =>
+                <div className="space-y-4 border border-paper/10 bg-charcoal/50 p-4">
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase tracking-widest text-paper/50">
+                      Floating Reel Sticker Filename
+                    </label>
+                    <input
+                      type="text"
+                      value={content.hero.reelTag}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          hero: { ...prev.hero, reelTag: e.target.value },
+                        }))
+                      }
+                      className="mt-1 w-full border border-paper/20 bg-charcoal px-3 py-2 font-mono text-xs text-paper focus:border-teal focus:outline-none"
+                    />
+                  </div>
+                  <PhotoInput
+                    label="Floating Reel Sticker Image"
+                    value={content.hero.reelImage}
+                    onChange={(val) =>
                       updateContent((prev) => ({
                         ...prev,
-                        hero: { ...prev.hero, reelTag: e.target.value },
+                        hero: { ...prev.hero, reelImage: val },
                       }))
                     }
-                    className="mt-1 w-full border border-paper/20 bg-charcoal px-3 py-2 font-mono text-xs text-paper focus:border-teal focus:outline-none"
+                    onNotify={showNotification}
                   />
                 </div>
               </div>
@@ -1253,6 +1459,19 @@ function AdminPage() {
                   />
                 </div>
               </div>
+
+              <PhotoInput
+                label="Studio Photo"
+                value={content.about.photoImage}
+                onChange={(val) =>
+                  updateContent((prev) => ({
+                    ...prev,
+                    about: { ...prev.about, photoImage: val },
+                  }))
+                }
+                helperText="Upload a studio photo or paste an image URL to replace the placeholder frame."
+                onNotify={showNotification}
+              />
 
               <div>
                 <label className="block font-mono text-[10px] uppercase tracking-widest text-paper/50">
@@ -1667,6 +1886,13 @@ function AdminPage() {
                         className="mt-1 w-full border border-paper/20 bg-charcoal px-3 py-2 font-mono text-xs text-paper focus:border-teal focus:outline-none"
                       />
                     </div>
+                    <PhotoInput
+                      label="Website Screenshot Photo"
+                      value={site.image ?? ""}
+                      onChange={(val) => handleUpdateWebsite(index, "image", val)}
+                      helperText="Optional screenshot shown inside the browser frame."
+                      onNotify={showNotification}
+                    />
                   </div>
                 </div>
               ))}
@@ -1805,6 +2031,14 @@ function AdminPage() {
                         className="mt-1 w-full border border-paper/20 bg-charcoal px-3 py-2 font-mono text-[11px] text-paper/70 focus:border-teal focus:outline-none"
                       />
                     </div>
+                    <PhotoInput
+                      label="Custom Graphic Photo (Optional)"
+                      value={g.image ?? ""}
+                      onChange={(val) => handleUpdateGraphicField(index, "image", val)}
+                      placeholder="/images/statics/astrology.jpg or upload"
+                      helperText="When set, displays this photo instead of the Instagram embed."
+                      onNotify={showNotification}
+                    />
                   </div>
                 </div>
               ))}
@@ -2014,36 +2248,15 @@ function AdminPage() {
                         className="mt-1 w-full border border-paper/20 bg-charcoal px-3 py-2 font-display text-base text-paper focus:border-teal focus:outline-none"
                       />
                     </div>
-                    <div>
-                      <label className="block font-mono text-[10px] uppercase tracking-widest text-paper/50">
-                        Image URL / File Path
-                      </label>
-                      <input
-                        type="text"
-                        value={logo.image}
-                        onChange={(e) => handleUpdateLogo(index, "image", e.target.value)}
-                        placeholder="/images/logos/..."
-                        className="mt-1 w-full border border-paper/20 bg-charcoal px-3 py-2 font-mono text-xs text-teal focus:border-teal focus:outline-none"
-                      />
-                    </div>
-
-                    {/* Preview box */}
-                    <div className="flex h-20 items-center justify-center rounded border border-paper/10 bg-paper p-2">
-                      {logo.image ? (
-                        <img
-                          src={logo.image}
-                          alt={logo.name}
-                          className="max-h-16 max-w-full object-contain mix-blend-multiply"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <span className="font-display text-xl text-charcoal">
-                          {logo.name[0] || "K"}
-                        </span>
-                      )}
-                    </div>
+                    <PhotoInput
+                      label="Logo Image"
+                      value={logo.image}
+                      onChange={(val) => handleUpdateLogo(index, "image", val)}
+                      placeholder="/images/logos/..."
+                      previewFit="contain"
+                      previewBg="paper"
+                      onNotify={showNotification}
+                    />
                   </div>
                 </div>
               ))}

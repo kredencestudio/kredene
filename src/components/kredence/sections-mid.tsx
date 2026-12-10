@@ -38,7 +38,13 @@ export function Websites() {
                   </span>
                 </div>
                 <div className="relative overflow-hidden">
-                  <PlaceholderBlock label="Website Screenshot" tall />
+                  <PlaceholderBlock
+                    label="Website Screenshot"
+                    image={s.image}
+                    alt={`${s.name} preview`}
+                    imageClassName="object-top"
+                    tall
+                  />
                   <div className="bg-teal/90 absolute inset-0 flex translate-y-full items-center justify-center transition-transform duration-500 group-hover:translate-y-0">
                     <span className="font-mono text-charcoal inline-flex items-center gap-2 text-xs tracking-[0.2em] uppercase">
                       Visit Website <ArrowUpRight className="size-4" />
@@ -96,36 +102,50 @@ export function Graphics() {
                 </div>
 
                 <div className="bg-paper-dim relative h-[480px] w-full overflow-hidden border border-charcoal/15">
-                  <iframe
-                    src={graphic.embedUrl || (graphic.link.includes("instagram.com") ? `${graphic.link.split("?")[0]}embed/` : "")}
-                    className="h-full w-full border-0 bg-white"
-                    title={graphic.title}
-                    loading="lazy"
-                    allow="encrypted-media"
-                    scrolling="no"
-                  />
-                  <a
-                    href={graphic.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-charcoal/80 absolute inset-0 flex opacity-0 backdrop-blur-[2px] items-center justify-center transition-all duration-300 group-hover:opacity-100"
-                  >
-                    <span className="bg-teal text-charcoal font-mono inline-flex items-center gap-2 px-5 py-3 text-xs tracking-[0.2em] uppercase font-bold shadow-paper transition-transform duration-300 group-hover:scale-105">
-                      Open on Instagram <ArrowUpRight className="size-4" />
-                    </span>
-                  </a>
+                  {graphic.image ? (
+                    <img
+                      src={graphic.image}
+                      alt={graphic.title}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : graphic.embedUrl || graphic.link.includes("instagram.com") ? (
+                    <iframe
+                      src={graphic.embedUrl || `${graphic.link.split("?")[0]}embed/`}
+                      className="h-full w-full border-0 bg-white"
+                      title={graphic.title}
+                      loading="lazy"
+                      allow="encrypted-media"
+                      scrolling="no"
+                    />
+                  ) : (
+                    <PlaceholderBlock label="Static Graphic" className="h-full border-0" />
+                  )}
+                  {graphic.link && (
+                    <a
+                      href={graphic.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-charcoal/80 absolute inset-0 flex opacity-0 backdrop-blur-[2px] items-center justify-center transition-all duration-300 group-hover:opacity-100"
+                    >
+                      <span className="bg-teal text-charcoal font-mono inline-flex items-center gap-2 px-5 py-3 text-xs tracking-[0.2em] uppercase font-bold shadow-paper transition-transform duration-300 group-hover:scale-105">
+                        Open on Instagram <ArrowUpRight className="size-4" />
+                      </span>
+                    </a>
+                  )}
                 </div>
 
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <h3 className="font-display text-charcoal text-xl">{graphic.title}</h3>
-                  <a
-                    href={graphic.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-teal font-mono inline-flex items-center gap-1 text-[11px] uppercase tracking-wider hover:underline"
-                  >
-                    Instagram <ArrowUpRight className="size-3" />
-                  </a>
+                  {graphic.link && (
+                    <a
+                      href={graphic.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-teal font-mono inline-flex items-center gap-1 text-[11px] uppercase tracking-wider hover:underline"
+                    >
+                      Instagram <ArrowUpRight className="size-3" />
+                    </a>
+                  )}
                 </div>
               </article>
             </Reveal>

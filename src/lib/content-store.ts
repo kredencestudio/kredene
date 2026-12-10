@@ -26,7 +26,9 @@ export interface HeroContent {
   secondaryCtaText: string;
   secondaryCtaHref: string;
   photoTag: string;
+  photoImage: string;
   reelTag: string;
+  reelImage: string;
 }
 
 export interface SectionHeaderInfo {
@@ -47,6 +49,7 @@ export interface AboutContent {
   photoLabel: string;
   photoTag: string;
   photoYear: string;
+  photoImage: string;
   headline: string;
   headlineHighlight: string;
   description: string;
@@ -75,6 +78,7 @@ export interface WebsiteItem {
   name: string;
   url: string;
   tag: string;
+  image?: string;
 }
 
 export interface GraphicItem {
@@ -84,6 +88,7 @@ export interface GraphicItem {
   format: string;
   link: string;
   embedUrl: string;
+  image?: string;
 }
 
 export interface ReelItem {
@@ -208,7 +213,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     secondaryCtaText: "What We Do",
     secondaryCtaHref: "#services",
     photoTag: "shoot_01.jpg",
+    photoImage: "",
     reelTag: "edit_v3.mp4",
+    reelImage: "",
   },
   about: {
     header: {
@@ -221,6 +228,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     photoLabel: "Studio Photo",
     photoTag: "the_desk.jpg",
     photoYear: "2026",
+    photoImage: "",
     headline: "We treat brand, content and media as one continuous conversation.",
     headlineHighlight: "one continuous",
     description:
@@ -643,13 +651,16 @@ export function getStoredSiteContent(): SiteContent {
   }
 }
 
-export function saveSiteContent(content: SiteContent) {
-  if (typeof window === "undefined") return;
+export function saveSiteContent(content: SiteContent): boolean {
+  if (typeof window === "undefined") return false;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(content));
     window.dispatchEvent(new Event("kredence-content-update"));
+    return true;
   } catch (err) {
     console.error("Failed to save content to localStorage", err);
+    window.dispatchEvent(new CustomEvent("kredence-storage-error", { detail: err }));
+    return false;
   }
 }
 
