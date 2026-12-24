@@ -125,9 +125,10 @@ export function Hero() {
 
         {/* Floating collage elements */}
         <div className="pointer-events-none absolute -inset-x-12 inset-y-0 hidden lg:block" aria-hidden>
+          <DoodleArrow className="text-charcoal/50 absolute top-1/3 -left-14 size-20 -rotate-12" />
           <div
-            className="floaty absolute -top-4 -left-12 lg:-left-20 w-36 lg:w-40 rotate-[-8deg] z-0"
-            style={{ ["--r" as string]: "-8deg", transform: `translate3d(${p.x}px, ${p.y}px, 0)` }}
+            className="floaty absolute top-[28%] left-6 lg:left-8 w-36 lg:w-40 rotate-[-6deg] z-0"
+            style={{ ["--r" as string]: "-6deg", transform: `translate3d(${p.x}px, ${p.y}px, 0)` }}
           >
             <div className="tape bg-card border-charcoal/20 border p-2 shadow-paper">
               <PlaceholderBlock
@@ -157,7 +158,6 @@ export function Hero() {
           </div>
           <DoodleStar className="text-teal absolute top-20 right-16 size-12 rotate-12" />
           <DoodleSpiral className="text-charcoal/40 absolute bottom-16 -left-8 size-14" />
-          <DoodleArrow className="text-charcoal/50 absolute top-1/3 -left-14 size-20 -rotate-12" />
           <DoodleSquiggle className="text-teal absolute right-1/4 bottom-2 w-28" />
         </div>
       </div>

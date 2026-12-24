@@ -213,9 +213,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     secondaryCtaText: "What We Do",
     secondaryCtaHref: "#services",
     photoTag: "shoot_01.jpg",
-    photoImage: "",
+    photoImage: "/images/hero-shoot.jpg",
     reelTag: "edit_v3.mp4",
-    reelImage: "",
+    reelImage: "/images/hero-reel.jpg",
   },
   about: {
     header: {
@@ -645,7 +645,24 @@ export function getStoredSiteContent(): SiteContent {
     }
     if (!stored) return DEFAULT_SITE_CONTENT;
     const parsed = JSON.parse(stored);
-    return deepMergeDefaults(DEFAULT_SITE_CONTENT, parsed);
+    const merged = deepMergeDefaults(DEFAULT_SITE_CONTENT, parsed);
+    const migrationKey = "kredence_hero_defaults_v1";
+    if (!localStorage.getItem(migrationKey)) {
+      let updated = false;
+      if (!merged.hero.photoImage) {
+        merged.hero.photoImage = DEFAULT_SITE_CONTENT.hero.photoImage;
+        updated = true;
+      }
+      if (!merged.hero.reelImage) {
+        merged.hero.reelImage = DEFAULT_SITE_CONTENT.hero.reelImage;
+        updated = true;
+      }
+      localStorage.setItem(migrationKey, "1");
+      if (updated) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      }
+    }
+    return merged;
   } catch {
     return DEFAULT_SITE_CONTENT;
   }

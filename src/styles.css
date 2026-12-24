@@ -267,3 +267,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (hover: hover) and (pointer: fine) {
+  html.has-star-cursor,
+  html.has-star-cursor body,
+  html.has-star-cursor * {
+    cursor: none !important;
+  }
+
+  html.has-star-cursor input,
+  html.has-star-cursor textarea,
+  html.has-star-cursor select {
+    cursor: text !important;
+  }
+
+  html.has-star-cursor iframe {
+    cursor: auto !important;
+  }
+}
