@@ -125,6 +125,13 @@
   background-size: 64px 64px;
 }
 
+@utility grid-lines-light {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--charcoal) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--charcoal) 3%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
 /* ---------- collage primitives ---------- */
 @utility tape {
   position: relative;
@@ -265,23 +272,5 @@
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html.has-star-cursor,
-  html.has-star-cursor body,
-  html.has-star-cursor * {
-    cursor: none !important;
-  }
-
-  html.has-star-cursor input,
-  html.has-star-cursor textarea,
-  html.has-star-cursor select {
-    cursor: text !important;
-  }
-
-  html.has-star-cursor iframe {
-    cursor: auto !important;
   }
 }

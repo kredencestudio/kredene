@@ -188,6 +188,7 @@ export function About() {
                 image={about.photoImage}
                 alt={about.photoLabel || about.photoTag || "Studio Photo"}
                 className="h-56 sm:h-72"
+                imageClassName="object-[center_30%]"
               />
               <p className="font-mono text-charcoal/60 mt-3 text-[10px] tracking-[0.2em] uppercase">
                 {about.photoTag || "the_desk.jpg"}

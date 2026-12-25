@@ -228,7 +228,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     photoLabel: "Studio Photo",
     photoTag: "the_desk.jpg",
     photoYear: "2026",
-    photoImage: "",
+    photoImage: "/images/about-studio.jpg",
     headline: "We treat brand, content and media as one continuous conversation.",
     headlineHighlight: "one continuous",
     description:
@@ -298,11 +298,11 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   },
   sites: [
     { id: "site-1", name: "Modinea", url: "modinea.in", tag: "E-Commerce" },
-    { id: "site-2", name: "Pro-Dev", url: "pro-dev.in", tag: "Development" },
+    { id: "site-2", name: "Pro-Dev", url: "pro-dev.in", tag: "Development", image: "/images/sites/pro-dev.png" },
     { id: "site-3", name: "Second Brick", url: "secondbrick.in", tag: "Real Estate" },
     { id: "site-4", name: "Ni True Media", url: "nitruemedia.vercel.app", tag: "Media" },
     { id: "site-5", name: "Rituraj Gupta", url: "riturajgupta.vercel.app", tag: "Personal Brand" },
-    { id: "site-6", name: "World of Badge", url: "worldofbadge.com", tag: "Branding" },
+    { id: "site-6", name: "World of Badge", url: "worldofbadge.com", tag: "Branding", image: "/images/sites/worldofbadge.png" },
   ],
   graphicsHeader: {
     index: "04",
@@ -646,21 +646,65 @@ export function getStoredSiteContent(): SiteContent {
     if (!stored) return DEFAULT_SITE_CONTENT;
     const parsed = JSON.parse(stored);
     const merged = deepMergeDefaults(DEFAULT_SITE_CONTENT, parsed);
-    const migrationKey = "kredence_hero_defaults_v1";
-    if (!localStorage.getItem(migrationKey)) {
-      let updated = false;
-      if (!merged.hero.photoImage) {
-        merged.hero.photoImage = DEFAULT_SITE_CONTENT.hero.photoImage;
-        updated = true;
+    const backfills: Array<{
+      key: string;
+      apply: (target: SiteContent) => boolean;
+    }> = [
+      {
+        key: "kredence_hero_defaults_v1",
+        apply: (target) => {
+          let changed = false;
+          if (!target.hero.photoImage) {
+            target.hero.photoImage = DEFAULT_SITE_CONTENT.hero.photoImage;
+            changed = true;
+          }
+          if (!target.hero.reelImage) {
+            target.hero.reelImage = DEFAULT_SITE_CONTENT.hero.reelImage;
+            changed = true;
+          }
+          return changed;
+        },
+      },
+      {
+        key: "kredence_about_photo_v1",
+        apply: (target) => {
+          if (!target.about.photoImage) {
+            target.about.photoImage = DEFAULT_SITE_CONTENT.about.photoImage;
+            return true;
+          }
+          return false;
+        },
+      },
+      {
+        key: "kredence_site_shots_v1",
+        apply: (target) => {
+          const defaultShotById = new Map(
+            DEFAULT_SITE_CONTENT.sites
+              .filter((s) => s.image)
+              .map((s) => [s.id, s.image as string]),
+          );
+          let changed = false;
+          for (const site of target.sites) {
+            const shot = defaultShotById.get(site.id);
+            if (shot && !site.image) {
+              site.image = shot;
+              changed = true;
+            }
+          }
+          return changed;
+        },
+      },
+    ];
+
+    let updated = false;
+    for (const backfill of backfills) {
+      if (!localStorage.getItem(backfill.key)) {
+        if (backfill.apply(merged)) updated = true;
+        localStorage.setItem(backfill.key, "1");
       }
-      if (!merged.hero.reelImage) {
-        merged.hero.reelImage = DEFAULT_SITE_CONTENT.hero.reelImage;
-        updated = true;
-      }
-      localStorage.setItem(migrationKey, "1");
-      if (updated) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      }
+    }
+    if (updated) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
     }
     return merged;
   } catch {

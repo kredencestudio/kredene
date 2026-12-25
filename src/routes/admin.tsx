@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  Camera,
   Check,
   Download,
   ExternalLink,
@@ -34,6 +35,7 @@ import {
   loginAdmin,
   logoutAdmin,
 } from "@/lib/admin-auth";
+import { fetchWebsiteSnapshot } from "@/lib/website-snapshot";
 import {
   useSiteContent,
   parseInstagramUrl,
@@ -160,6 +162,39 @@ function HeaderEditor({
   );
 }
 
+async function compressImageDataUrl(
+  rawDataUrl: string,
+  {
+    maxDim = 1200,
+    preserveAlpha = false,
+    quality = 0.82,
+  }: { maxDim?: number; preserveAlpha?: boolean; quality?: number } = {},
+): Promise<string> {
+  return await new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(rawDataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      const out = preserveAlpha
+        ? canvas.toDataURL("image/webp", 0.85)
+        : canvas.toDataURL("image/jpeg", quality);
+      resolve(out.length < rawDataUrl.length ? out : rawDataUrl);
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
 async function readImageFileAsDataUrl(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) {
     throw new Error("Please select an image file.");
@@ -179,31 +214,9 @@ async function readImageFileAsDataUrl(file: File): Promise<string> {
     return rawDataUrl;
   }
 
-  return await new Promise<string>((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxDim = 1200;
-      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const width = Math.max(1, Math.round(img.width * scale));
-      const height = Math.max(1, Math.round(img.height * scale));
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        resolve(rawDataUrl);
-        return;
-      }
-      ctx.drawImage(img, 0, 0, width, height);
-      const hasAlpha = file.type === "image/png" || file.type === "image/webp" || file.type === "image/gif";
-      const out = hasAlpha
-        ? canvas.toDataURL("image/webp", 0.85)
-        : canvas.toDataURL("image/jpeg", 0.82);
-      resolve(out.length < rawDataUrl.length ? out : rawDataUrl);
-    };
-    img.onerror = () => resolve(rawDataUrl);
-    img.src = rawDataUrl;
-  });
+  const preserveAlpha =
+    file.type === "image/png" || file.type === "image/webp" || file.type === "image/gif";
+  return compressImageDataUrl(rawDataUrl, { preserveAlpha });
 }
 
 function PhotoInput({
@@ -486,6 +499,7 @@ function AdminPage({ onLogout }: { onLogout: () => Promise<void> | void }) {
   const { content, updateContent, resetToDefaults } = useSiteContent();
   const [activeTab, setActiveTab] = useState<AdminTab>("nav-hero");
   const [notification, setNotification] = useState<string | null>(null);
+  const [fetchingSiteKey, setFetchingSiteKey] = useState<string | null>(null);
 
   const showNotification = (msg: string) => {
     setNotification(msg);
@@ -530,6 +544,61 @@ function AdminPage({ onLogout }: { onLogout: () => Promise<void> | void }) {
         sites: prev.sites.filter((_, i) => i !== index),
       }));
       showNotification("Removed website");
+    }
+  };
+
+  const fetchSnapshotForSite = async (siteId: string, url: string): Promise<string | null> => {
+    const res = await fetchWebsiteSnapshot({ data: { url } });
+    if (!res.ok || !res.dataUrl) {
+      return res.error ?? "Failed to capture snapshot.";
+    }
+    const compressed = await compressImageDataUrl(res.dataUrl, {
+      maxDim: 1000,
+      preserveAlpha: false,
+      quality: 0.8,
+    });
+    updateContent((prev) => ({
+      ...prev,
+      sites: prev.sites.map((s) => (s.id === siteId ? { ...s, image: compressed } : s)),
+    }));
+    return null;
+  };
+
+  const handleFetchWebsiteSnapshot = async (site: WebsiteItem) => {
+    if (fetchingSiteKey) return;
+    setFetchingSiteKey(site.id);
+    try {
+      const err = await fetchSnapshotForSite(site.id, site.url);
+      showNotification(err ? err : `Captured snapshot for ${site.name}`);
+    } catch {
+      showNotification(`Could not fetch snapshot for ${site.name}`);
+    } finally {
+      setFetchingSiteKey(null);
+    }
+  };
+
+  const handleFetchAllWebsiteSnapshots = async () => {
+    if (fetchingSiteKey) return;
+    setFetchingSiteKey("all");
+    let okCount = 0;
+    let failCount = 0;
+    try {
+      for (const site of content.sites) {
+        try {
+          const err = await fetchSnapshotForSite(site.id, site.url);
+          if (err) failCount += 1;
+          else okCount += 1;
+        } catch {
+          failCount += 1;
+        }
+      }
+      showNotification(
+        failCount > 0
+          ? `Fetched ${okCount} snapshot(s); ${failCount} failed`
+          : `Fetched all ${okCount} website snapshots`,
+      );
+    } finally {
+      setFetchingSiteKey(null);
     }
   };
 
@@ -1967,12 +2036,23 @@ function AdminPage({ onLogout }: { onLogout: () => Promise<void> | void }) {
                   Manage the interactive browser frames under "Sites with a pulse".
                 </p>
               </div>
-              <button
-                onClick={handleAddWebsite}
-                className="inline-flex items-center gap-2 bg-teal px-4 py-2 font-mono text-xs font-bold uppercase text-charcoal"
-              >
-                <Plus className="size-4" /> Add Website
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleFetchAllWebsiteSnapshots()}
+                  disabled={Boolean(fetchingSiteKey)}
+                  className="inline-flex items-center gap-2 border border-teal/50 bg-teal/10 px-4 py-2 font-mono text-xs font-bold uppercase text-teal transition-colors hover:bg-teal hover:text-charcoal disabled:opacity-50"
+                >
+                  <Camera className="size-4" />
+                  <span>{fetchingSiteKey === "all" ? "Fetching All..." : "Fetch All Snapshots"}</span>
+                </button>
+                <button
+                  onClick={handleAddWebsite}
+                  className="inline-flex items-center gap-2 bg-teal px-4 py-2 font-mono text-xs font-bold uppercase text-charcoal"
+                >
+                  <Plus className="size-4" /> Add Website
+                </button>
+              </div>
             </div>
 
             <HeaderEditor
@@ -2036,9 +2116,20 @@ function AdminPage({ onLogout }: { onLogout: () => Promise<void> | void }) {
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[10px] uppercase tracking-widest text-paper/50">
-                        Domain / URL
-                      </label>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block font-mono text-[10px] uppercase tracking-widest text-paper/50">
+                          Domain / URL
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => void handleFetchWebsiteSnapshot(site)}
+                          disabled={Boolean(fetchingSiteKey)}
+                          className="inline-flex items-center gap-1 border border-teal/40 bg-teal/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-teal transition-colors hover:bg-teal hover:text-charcoal disabled:opacity-50"
+                        >
+                          <Camera className="size-3" />
+                          <span>{fetchingSiteKey === site.id ? "Fetching..." : "Fetch Snapshot"}</span>
+                        </button>
+                      </div>
                       <input
                         type="text"
                         value={site.url}

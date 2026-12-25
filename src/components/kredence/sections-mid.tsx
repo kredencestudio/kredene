@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSiteContent } from "@/lib/content-store";
-import { Reveal, SectionHeader, PlaceholderBlock, DoodleArrow } from "./bits";
+import { Reveal, SectionHeader, PlaceholderBlock } from "./bits";
 
 export function Websites() {
   const { content } = useSiteContent();
@@ -269,20 +269,15 @@ export function Logos() {
   );
 }
 
-const OFFSETS = [
-  "-4deg", "3deg", "-2deg", "4deg", "-3deg", "2deg",
-  "-4deg", "3deg", "-2deg", "4deg", "-3deg", "2deg",
-  "-3deg", "4deg", "-2deg", "3deg", "-4deg"
-];
-
 export function Brands() {
   const { content } = useSiteContent();
   const { header, items } = content.brands;
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+  const activeBrand = activeIdx !== null ? items[activeIdx] : null;
 
   return (
-    <section className="relative px-6 py-28">
-      <DoodleArrow className="text-charcoal/40 absolute left-10 top-24 hidden size-24 lg:block" />
-      <div className="mx-auto max-w-6xl">
+    <section className="paper-grain relative px-6 py-28">
+      <div className="mx-auto max-w-7xl">
         <SectionHeader
           index={header.index}
           label={header.label}
@@ -290,23 +285,86 @@ export function Brands() {
           ghost={header.ghost}
           note={header.note}
         />
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-          {items.map((b, i) => (
-            <Reveal key={`${b}-${i}`} delay={i * 55} rotate={0}>
-              <div
-                className="group border-teal/70 bg-card grid h-32 place-items-center border-2 grayscale transition-all duration-400 hover:grayscale-0 hover:scale-105 hover:shadow-lift"
-                style={{
-                  rotate: OFFSETS[i % OFFSETS.length],
-                  marginTop: i % 3 === 1 ? "1.5rem" : undefined,
-                }}
-              >
-                <span className="font-display text-charcoal/50 group-hover:text-teal text-3xl transition-colors duration-300">
-                  {b}
+
+        <Reveal rotate={-0.4}>
+          <div
+            onMouseLeave={() => setActiveIdx(null)}
+            className="tape grid-lines-light bg-paper border-charcoal/15 relative border-2 px-6 py-10 shadow-paper sm:px-12 sm:py-14"
+          >
+            <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-3 sm:gap-x-4 sm:gap-y-5">
+              {items.map((b, i) => {
+                const num = String(i + 1).padStart(2, "0");
+                const isActive = activeIdx === i;
+                const isDimmed = activeIdx !== null && !isActive;
+
+                return (
+                  <div key={`${b}-${i}`} className="inline-flex items-baseline">
+                    <button
+                      type="button"
+                      onMouseEnter={() => setActiveIdx(i)}
+                      onFocus={() => setActiveIdx(i)}
+                      onClick={() => setActiveIdx(isActive ? null : i)}
+                      className={cn(
+                        "relative inline-flex items-baseline gap-1.5 px-2.5 py-1 text-left transition-all duration-200 focus:outline-none",
+                        isActive
+                          ? "text-charcoal z-10 scale-[1.04]"
+                          : isDimmed
+                            ? "text-charcoal/20"
+                            : "text-charcoal/40 hover:text-charcoal",
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "bg-teal/85 absolute inset-x-1 bottom-1.5 z-0 h-3 origin-left -rotate-1 transition-transform duration-200 sm:h-4",
+                          isActive ? "scale-x-100" : "scale-x-0",
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "font-mono relative z-10 text-[10px] tracking-widest transition-colors duration-200",
+                          isActive ? "text-charcoal font-bold" : "text-teal/75",
+                        )}
+                      >
+                        {num}
+                      </span>
+                      <span className="font-display relative z-10 text-3xl leading-none tracking-tight sm:text-4xl lg:text-5xl">
+                        {b}
+                      </span>
+                    </button>
+                    {i < items.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className="font-mono text-charcoal/20 mx-1 text-sm select-none sm:mx-2"
+                      >
+                        /
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="border-charcoal/15 mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
+              <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.18em]">
+                <span className="bg-teal text-charcoal px-2 py-0.5 text-[10px] font-bold">
+                  {activeIdx !== null ? String(activeIdx + 1).padStart(2, "0") : `${items.length}+`}
+                </span>
+                <span className="text-charcoal/70">
+                  {activeBrand ?? "Brands across luxury, real estate, tech & D2C"}
                 </span>
               </div>
-            </Reveal>
-          ))}
-        </div>
+
+              <a
+                href="#contact"
+                className="sticker font-mono text-charcoal group inline-flex items-center gap-2 px-4 py-2 text-[11px] tracking-[0.2em] uppercase"
+              >
+                <span>Put yours here</span>
+                <ArrowUpRight className="text-teal size-4 transition-transform duration-300 group-hover:rotate-45" />
+              </a>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
